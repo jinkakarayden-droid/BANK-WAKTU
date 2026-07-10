@@ -212,6 +212,31 @@ h1,
   color: var(--ink-soft);
 }
 
+.timer-expired-banner {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(168, 80, 61, 0.35);
+  border-radius: 8px;
+  background: rgba(168, 80, 61, 0.1);
+  color: var(--rust);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  animation: timer-expired-fade-in 0.3s ease-out;
+}
+
+@keyframes timer-expired-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .row-inline {
   display: flex;
   gap: 8px;
@@ -289,6 +314,19 @@ button:disabled {
 .task-form input[type="text"] {
   flex: 1;
   min-width: 140px;
+}
+
+.task-reward-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-reward-label {
+  font-size: 11px;
+  color: var(--ink-soft);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .task-list {

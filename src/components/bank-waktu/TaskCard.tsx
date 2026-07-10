@@ -1,7 +1,8 @@
 import { useMutation } from "convex/react";
 import { useState } from "react";
-import type { Doc } from "../../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { api } from "../../../convex/_generated/api";
+import { playTaskCompleteSound } from "../../utils/sounds";
 
 type TaskCardProps = {
   tasks: Doc<"tasks">[];
@@ -31,6 +32,11 @@ export function TaskCard({ tasks }: TaskCardProps) {
     }
   }
 
+  async function handleCompleteTask(taskId: Id<"tasks">) {
+    await completeTask({ taskId });
+    playTaskCompleteSound();
+  }
+
   return (
     <div className="card">
       <h2>Tugas</h2>
@@ -46,15 +52,21 @@ export function TaskCard({ tasks }: TaskCardProps) {
             }
           }}
         />
-        <select
-          value={taskReward}
-          onChange={(event) => setTaskReward(Number(event.target.value))}
-        >
-          <option value={10}>+10 menit</option>
-          <option value={20}>+20 menit</option>
-          <option value={30}>+30 menit</option>
-          <option value={45}>+45 menit</option>
-        </select>
+        <div className="task-reward-field">
+          <label className="task-reward-label" htmlFor="task-reward">
+            berapa reward yang anda inginkan
+          </label>
+          <select
+            id="task-reward"
+            value={taskReward}
+            onChange={(event) => setTaskReward(Number(event.target.value))}
+          >
+            <option value={10}>+10 menit</option>
+            <option value={20}>+20 menit</option>
+            <option value={30}>+30 menit</option>
+            <option value={45}>+45 menit</option>
+          </select>
+        </div>
         <button
           type="button"
           className="btn-primary"
@@ -77,7 +89,7 @@ export function TaskCard({ tasks }: TaskCardProps) {
                 type="button"
                 className="task-check"
                 aria-label={`Selesaikan ${task.name}`}
-                onClick={() => void completeTask({ taskId: task._id })}
+                onClick={() => void handleCompleteTask(task._id)}
               />
               <div className="task-name">{task.name}</div>
               <div className="task-reward">+{task.reward}m</div>
