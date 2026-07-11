@@ -2,6 +2,7 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./index.css";
 
@@ -14,6 +15,8 @@ if (!convexUrl) {
 }
 
 const convex = new ConvexReactClient(convexUrl);
+
+registerSW({ immediate: true });
 
 const root = document.getElementById("root");
 

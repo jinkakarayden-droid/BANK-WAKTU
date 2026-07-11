@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
-interface ImportMetaEnv {
-  readonly VITE_CONVEX_URL: string;
+interface TimestampTrigger extends NotificationTrigger {
+  readonly timestamp: number;
 }
 
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
+declare const TimestampTrigger: {
+  prototype: TimestampTrigger;
+  new (timestamp: number): TimestampTrigger;
+};

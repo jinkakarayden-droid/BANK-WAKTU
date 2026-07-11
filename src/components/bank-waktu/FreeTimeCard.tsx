@@ -1,54 +1,42 @@
 import { useMutation } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../convex/_generated/api";
+import { useWallClockTimer } from "../../hooks/useWallClockTimer";
 import { formatTimer } from "../../utils/format";
 import {
+  cancelTimerNotification,
+  scheduleTimerNotification,
+} from "../../utils/scheduledNotification";
+import { prepareAudio } from "../../utils/sounds";
+import {
+  getNotificationBlockedReason,
+  isIos,
+  isStandalonePwa,
   requestNotificationPermission,
   triggerTimerAlerts,
 } from "../../utils/timerAlerts";
+import { acquireWakeLock, releaseWakeLock } from "../../utils/wakeLock";
 
 type FreeTimeCardProps = {
   bankMinutes: number;
 };
 
-type FinishReason = "expired" | "stopped";
-
 const EXPIRED_BANNER_MS = 5000;
 
 export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
-  const useFreeTime = useMutation(api.bankWaktu.useFreeTime);
-  const [timerAmount, setTimerAmount] = useState(10);
-  const [timerRemaining, setTimerRemaining] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
+  const deductFreeTime = useMutation(api.bankWaktu.useFreeTime);
   const [showExpiredMessage, setShowExpiredMessage] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const timerTotalRef = useRef(0);
-  const timerRemainingRef = useRef(0);
   const expiredBannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const sandPercent = Math.min(100, bankMinutes);
-  const isDraining = isRunning;
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-      if (expiredBannerTimeoutRef.current) {
-        clearTimeout(expiredBannerTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  function clearExpiredBanner() {
+  const clearExpiredBanner = useCallback(() => {
     setShowExpiredMessage(false);
     if (expiredBannerTimeoutRef.current) {
       clearTimeout(expiredBannerTimeoutRef.current);
       expiredBannerTimeoutRef.current = null;
     }
-  }
+  }, []);
 
-  function showExpiredBanner() {
+  const showExpiredBanner = useCallback(() => {
     setShowExpiredMessage(true);
     if (expiredBannerTimeoutRef.current) {
       clearTimeout(expiredBannerTimeoutRef.current);
@@ -57,30 +45,61 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
       setShowExpiredMessage(false);
       expiredBannerTimeoutRef.current = null;
     }, EXPIRED_BANNER_MS);
-  }
+  }, []);
 
-  async function finishTimer(usedMinutes: number, reason: FinishReason) {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
+  const handleFinish = useCallback(
+    async (usedMinutes: number, reason: "expired" | "stopped") => {
+      await releaseWakeLock();
+      await cancelTimerNotification();
 
-    setIsRunning(false);
-    setTimerRemaining(0);
-    timerTotalRef.current = 0;
-    timerRemainingRef.current = 0;
+      if (reason === "expired") {
+        triggerTimerAlerts();
+        showExpiredBanner();
+      }
 
-    if (reason === "expired") {
-      triggerTimerAlerts();
-      showExpiredBanner();
-    }
+      if (usedMinutes > 0) {
+        await deductFreeTime({ minutes: usedMinutes });
+      }
+    },
+    [showExpiredBanner, deductFreeTime],
+  );
 
-    if (usedMinutes > 0) {
-      await useFreeTime({ minutes: usedMinutes });
-    }
-  }
+  const {
+    timerAmount,
+    setTimerAmount,
+    timerRemaining,
+    isRunning,
+    startTimer: startWallClockTimer,
+    stopTimer,
+  } = useWallClockTimer({ onFinish: handleFinish });
 
-  function startTimer() {
+  const sandPercent = Math.min(100, bankMinutes);
+  const isDraining = isRunning;
+  const notificationBlockedReason = getNotificationBlockedReason();
+
+  useEffect(() => {
+    return () => {
+      if (expiredBannerTimeoutRef.current) {
+        clearTimeout(expiredBannerTimeoutRef.current);
+      }
+      void releaseWakeLock();
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (isRunning && document.visibilityState === "visible") {
+        void acquireWakeLock();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isRunning]);
+
+  async function startTimer() {
     if (timerAmount > bankMinutes) {
       window.alert(
         `Saldo waktu bebas kamu cuma ${bankMinutes} menit. Selesaikan tugas dulu untuk menambah saldo.`,
@@ -89,28 +108,15 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
     }
 
     clearExpiredBanner();
-    void requestNotificationPermission();
+    await requestNotificationPermission();
+    await prepareAudio();
+    await acquireWakeLock();
+
+    startWallClockTimer({ timerAmount });
 
     const totalSeconds = timerAmount * 60;
-    timerTotalRef.current = totalSeconds;
-    timerRemainingRef.current = totalSeconds;
-    setTimerRemaining(totalSeconds);
-    setIsRunning(true);
-
-    timerRef.current = setInterval(() => {
-      timerRemainingRef.current -= 1;
-      setTimerRemaining(timerRemainingRef.current);
-
-      if (timerRemainingRef.current <= 0) {
-        void finishTimer(Math.ceil(timerTotalRef.current / 60), "expired");
-      }
-    }, 1000);
-  }
-
-  async function stopTimer() {
-    const usedSeconds = timerTotalRef.current - timerRemainingRef.current;
-    const usedMinutes = Math.ceil(usedSeconds / 60);
-    await finishTimer(usedMinutes, "stopped");
+    const endsAt = Date.now() + totalSeconds * 1000;
+    await scheduleTimerNotification(endsAt);
   }
 
   return (
@@ -129,6 +135,42 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
           style={{ width: `${sandPercent}%` }}
         />
       </div>
+
+      {!isRunning && notificationBlockedReason === "ios-pwa-required" && (
+        <div className="notification-hint" role="note">
+          Untuk notifikasi di iPhone, tambahkan Bank Waktu ke Layar Utama (Share
+          → Add to Home Screen), lalu buka dari ikon tersebut.
+        </div>
+      )}
+
+      {!isRunning && notificationBlockedReason === "denied" && (
+        <div className="notification-hint warning" role="note">
+          Notifikasi diblokir. Aktifkan di pengaturan browser agar kamu dapat
+          peringatan saat waktu habis.
+        </div>
+      )}
+
+      {!isRunning &&
+        notificationBlockedReason === null &&
+        !isIos() &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "default" && (
+          <div className="notification-hint" role="note">
+            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis,
+            meski tab tidak aktif.
+          </div>
+        )}
+
+      {!isRunning &&
+        isIos() &&
+        isStandalonePwa() &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "default" && (
+          <div className="notification-hint" role="note">
+            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis,
+            meski aplikasi tidak aktif.
+          </div>
+        )}
 
       {showExpiredMessage && (
         <div className="timer-expired-banner" role="alert">
@@ -152,7 +194,7 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
               <option value={15}>15 menit</option>
               <option value={30}>30 menit</option>
             </select>
-            <button type="button" className="btn-rust" onClick={startTimer}>
+            <button type="button" className="btn-rust" onClick={() => void startTimer()}>
               Mulai waktu bebas
             </button>
           </div>
