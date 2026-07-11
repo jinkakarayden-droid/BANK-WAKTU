@@ -13,10 +13,12 @@
   "dependencies": {
     "@auth/core": "^0.41.1",
     "@convex-dev/auth": "^0.0.94",
+    "@oslojs/crypto": "^1.0.1",
     "convex": "^1.32.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.13.0"
+    "react-router-dom": "^7.13.0",
+    "resend": "^6.17.2"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",

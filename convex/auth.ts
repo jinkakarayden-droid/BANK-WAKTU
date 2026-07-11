@@ -1,6 +1,7 @@
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
 import type { DataModel } from "./_generated/dataModel";
+import { ResendOTP } from "./ResendOTP";
 
 const CustomPassword = Password<DataModel>({
   profile(params) {
@@ -9,6 +10,7 @@ const CustomPassword = Password<DataModel>({
       name: params.name as string,
     };
   },
+  verify: ResendOTP,
 });
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
