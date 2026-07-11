@@ -570,3 +570,47 @@ button:disabled {
 .stat-tasks {
   color: var(--moss);
 }
+
+.completed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.completed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.completed-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.completed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.completed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.completed-meta-sep {
+  opacity: 0.6;
+}

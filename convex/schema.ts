@@ -16,6 +16,15 @@ export default defineSchema({
     reward: v.number(),
     createdAt: v.number(),
   }).index("by_userId", ["userId"]),
+  completedTasks: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    reward: v.number(),
+    completedAt: v.number(),
+    dateKey: v.optional(v.string()),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_and_completedAt", ["userId", "completedAt"]),
   dailyStats: defineTable({
     userId: v.id("users"),
     dateKey: v.string(),

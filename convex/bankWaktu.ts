@@ -48,11 +48,18 @@ export const getDashboard = query({
         tasksDone: 0,
       };
 
+    const completedTasks = await ctx.db
+      .query("completedTasks")
+      .withIndex("by_userId_and_completedAt", (q) => q.eq("userId", userId))
+      .order("desc")
+      .collect();
+
     return {
       profile,
       tasks,
       dailyStats,
       today,
+      completedTasks,
     };
   },
 });
@@ -114,6 +121,12 @@ export const completeTask = mutation({
     await ctx.db.patch(todayStats._id, {
       earned: todayStats.earned + task.reward,
       tasksDone: todayStats.tasksDone + 1,
+    });
+    await ctx.db.insert("completedTasks", {
+      userId,
+      name: task.name,
+      reward: task.reward,
+      completedAt: Date.now(),
     });
     await ctx.db.delete(args.taskId);
   },
