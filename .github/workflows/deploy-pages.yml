@@ -31,6 +31,7 @@ jobs:
         run: npm run build
         env:
           VITE_CONVEX_URL: https://sleek-seal-615.convex.cloud
+          VITE_VAPID_PUBLIC_KEY: BPO7GhCQVANmz1hObbdZnzo7BOGahBRkHmzWiBmaMw77z7Dn1jA5DuthhIki-4wfYB2JR6-Ej6YWp1k3mjYuNfU
 
       - name: SPA fallback for client-side routing
         run: cp dist/index.html dist/404.html

@@ -17,6 +17,8 @@ import {
   triggerTimerAlerts,
 } from "../../utils/timerAlerts";
 import { acquireWakeLock, releaseWakeLock } from "../../utils/wakeLock";
+import { registerPushSubscription } from "../../utils/pushSubscription";
+import { canScheduleNotifications } from "../../utils/scheduledNotification";
 
 type FreeTimeCardProps = {
   bankMinutes: number;
@@ -26,6 +28,10 @@ const EXPIRED_BANNER_MS = 5000;
 
 export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
   const deductFreeTime = useMutation(api.bankWaktu.useFreeTime);
+  const savePushSubscription = useMutation(api.timerPush.savePushSubscription);
+  const scheduleTimerExpiryPush = useMutation(api.timerPush.scheduleTimerExpiryPush);
+  const cancelTimerExpiryPush = useMutation(api.timerPush.cancelTimerExpiryPush);
+  const [pushHint, setPushHint] = useState<string | null>(null);
   const [showExpiredMessage, setShowExpiredMessage] = useState(false);
   const expiredBannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -52,6 +58,7 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
     async (usedMinutes: number, reason: "expired" | "stopped") => {
       await releaseWakeLock();
       await cancelTimerNotifications();
+      await cancelTimerExpiryPush();
 
       if (reason === "expired") {
         triggerTimerAlerts();
@@ -62,7 +69,7 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
         await deductFreeTime({ minutes: usedMinutes });
       }
     },
-    [showExpiredBanner, deductFreeTime],
+    [showExpiredBanner, deductFreeTime, cancelTimerExpiryPush],
   );
 
   const {
@@ -109,7 +116,8 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
     }
 
     clearExpiredBanner();
-    await requestNotificationPermission();
+    setPushHint(null);
+    const permission = await requestNotificationPermission();
     await prepareAudio();
     await acquireWakeLock();
 
@@ -118,7 +126,21 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
     const totalSeconds = timerAmount * 60;
     const endsAt = Date.now() + totalSeconds * 1000;
     await showTimerStartedNotification();
-    await scheduleTimerDoneNotification(endsAt);
+
+    if (permission === "granted") {
+      const pushResult = await registerPushSubscription(savePushSubscription);
+      if (pushResult.ok) {
+        await scheduleTimerExpiryPush({ endsAt });
+        setPushHint("Notifikasi habis dijadwalkan — akan muncul meski app di background.");
+      } else if (canScheduleNotifications()) {
+        await scheduleTimerDoneNotification(endsAt);
+        setPushHint(null);
+      } else {
+        setPushHint(
+          `Push background belum aktif: ${pushResult.reason} Notifikasi habis hanya saat app dibuka kembali.`,
+        );
+      }
+    }
   }
 
   return (
@@ -169,11 +191,16 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
         typeof Notification !== "undefined" &&
         Notification.permission === "default" && (
           <div className="notification-hint" role="note">
-            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis.
-            Peringatan habis paling andal saat aplikasi tetap terbuka atau dibuka
-            kembali setelah waktu selesai.
+            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis,
+            termasuk saat aplikasi di background.
           </div>
         )}
+
+      {pushHint && (
+        <div className="notification-hint" role="note">
+          {pushHint}
+        </div>
+      )}
 
       {showExpiredMessage && (
         <div className="timer-expired-banner" role="alert">

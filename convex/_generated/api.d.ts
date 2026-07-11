@@ -13,6 +13,8 @@ import type * as auth from "../auth.js";
 import type * as bankWaktu from "../bankWaktu.js";
 import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
+import type * as timerPush from "../timerPush.js";
+import type * as timerPushActions from "../timerPushActions.js";
 import type * as users from "../users.js";
 
 import type {
@@ -27,6 +29,8 @@ declare const fullApi: ApiFromModules<{
   bankWaktu: typeof bankWaktu;
   helpers: typeof helpers;
   http: typeof http;
+  timerPush: typeof timerPush;
+  timerPushActions: typeof timerPushActions;
   users: typeof users;
 }>;
 

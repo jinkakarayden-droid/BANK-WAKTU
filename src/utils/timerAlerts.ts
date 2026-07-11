@@ -1,5 +1,4 @@
 import {
-  canScheduleNotifications,
   showTimerStartedNotification as showStartedViaServiceWorker,
 } from "./scheduledNotification";
 import { playTimerDoneSound } from "./sounds";
@@ -66,8 +65,7 @@ export function showTimerDoneNotification(): void {
     return;
   }
 
-  const shouldShowNow =
-    document.hidden || !canScheduleNotifications();
+  const shouldShowNow = document.hidden;
 
   if (!shouldShowNow) {
     return;

@@ -12,7 +12,7 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
-      includeAssets: ["favicon.svg", "sounds/*"],
+      includeAssets: ["favicon.svg", "favicon.png", "sw-push.js", "sounds/*"],
       manifest: {
         name: "Bank Waktu",
         short_name: "Bank Waktu",
@@ -24,21 +24,22 @@ export default defineConfig({
         scope: "/BANK-WAKTU/",
         icons: [
           {
-            src: "favicon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "favicon.png",
+            sizes: "192x192",
+            type: "image/png",
             purpose: "any",
           },
           {
-            src: "favicon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "favicon.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "maskable",
           },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,svg,mp3,wav,ogg}"],
+        importScripts: ["sw-push.js"],
+        globPatterns: ["**/*.{js,css,html,ico,svg,png,mp3,wav,ogg}"],
       },
     }),
   ],

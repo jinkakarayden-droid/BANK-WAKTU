@@ -23,4 +23,15 @@ export default defineSchema({
     used: v.number(),
     tasksDone: v.number(),
   }).index("by_userId_and_dateKey", ["userId", "dateKey"]),
+  pushSubscriptions: defineTable({
+    userId: v.id("users"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+  }).index("by_userId", ["userId"]),
+  timerPushSchedules: defineTable({
+    userId: v.id("users"),
+    scheduledJobId: v.id("_scheduled_functions"),
+    endsAt: v.number(),
+  }).index("by_userId", ["userId"]),
 });
