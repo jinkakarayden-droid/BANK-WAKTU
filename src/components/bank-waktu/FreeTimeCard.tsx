@@ -4,8 +4,8 @@ import { api } from "../../../convex/_generated/api";
 import { useWallClockTimer } from "../../hooks/useWallClockTimer";
 import { formatTimer } from "../../utils/format";
 import {
-  cancelTimerNotification,
-  scheduleTimerNotification,
+  cancelTimerNotifications,
+  scheduleTimerDoneNotification,
 } from "../../utils/scheduledNotification";
 import { prepareAudio } from "../../utils/sounds";
 import {
@@ -13,6 +13,7 @@ import {
   isIos,
   isStandalonePwa,
   requestNotificationPermission,
+  showTimerStartedNotification,
   triggerTimerAlerts,
 } from "../../utils/timerAlerts";
 import { acquireWakeLock, releaseWakeLock } from "../../utils/wakeLock";
@@ -50,7 +51,7 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
   const handleFinish = useCallback(
     async (usedMinutes: number, reason: "expired" | "stopped") => {
       await releaseWakeLock();
-      await cancelTimerNotification();
+      await cancelTimerNotifications();
 
       if (reason === "expired") {
         triggerTimerAlerts();
@@ -116,7 +117,8 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
 
     const totalSeconds = timerAmount * 60;
     const endsAt = Date.now() + totalSeconds * 1000;
-    await scheduleTimerNotification(endsAt);
+    await showTimerStartedNotification();
+    await scheduleTimerDoneNotification(endsAt);
   }
 
   return (
@@ -167,8 +169,9 @@ export function FreeTimeCard({ bankMinutes }: FreeTimeCardProps) {
         typeof Notification !== "undefined" &&
         Notification.permission === "default" && (
           <div className="notification-hint" role="note">
-            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis,
-            meski aplikasi tidak aktif.
+            Izinkan notifikasi agar kamu dapat peringatan saat waktu habis.
+            Peringatan habis paling andal saat aplikasi tetap terbuka atau dibuka
+            kembali setelah waktu selesai.
           </div>
         )}
 

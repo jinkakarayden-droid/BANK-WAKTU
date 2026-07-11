@@ -1,8 +1,11 @@
-import { canScheduleNotifications } from "./scheduledNotification";
+import {
+  canScheduleNotifications,
+  showTimerStartedNotification as showStartedViaServiceWorker,
+} from "./scheduledNotification";
 import { playTimerDoneSound } from "./sounds";
 
 const base = import.meta.env.BASE_URL;
-const TIMER_NOTIFICATION_TAG = "bank-waktu-timer";
+const TIMER_DONE_TAG = "bank-waktu-timer-done";
 
 export function isNotificationSupported(): boolean {
   return typeof Notification !== "undefined";
@@ -46,6 +49,10 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   return Notification.permission;
 }
 
+export async function showTimerStartedNotification(): Promise<void> {
+  await showStartedViaServiceWorker();
+}
+
 function vibrateOnExpiry(): void {
   navigator.vibrate?.([200, 100, 200]);
 }
@@ -68,8 +75,8 @@ export function showTimerDoneNotification(): void {
 
   new Notification("Waktu bebas habis!", {
     body: "Waktu bebas kamu sudah habis. Saldo sudah dipotong.",
-    icon: `${base}favicon.svg`,
-    tag: TIMER_NOTIFICATION_TAG,
+    icon: `${base}favicon.png`,
+    tag: TIMER_DONE_TAG,
     renotify: true,
     requireInteraction: true,
   } as NotificationOptions);
