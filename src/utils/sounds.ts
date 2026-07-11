@@ -1,13 +1,15 @@
+const base = import.meta.env.BASE_URL;
+
 const SOUND_FILES = {
   taskComplete: [
-    "/sounds/task-complete.mp3",
-    "/sounds/task-complete.wav",
-    "/sounds/task-complete.ogg",
+    `${base}sounds/task-complete.mp3`,
+    `${base}sounds/task-complete.wav`,
+    `${base}sounds/task-complete.ogg`,
   ],
   timerDone: [
-    "/sounds/timer-done.mp3",
-    "/sounds/timer-done.wav",
-    "/sounds/timer-done.ogg",
+    `${base}sounds/timer-done.mp3`,
+    `${base}sounds/timer-done.wav`,
+    `${base}sounds/timer-done.ogg`,
   ],
 } as const;
 
