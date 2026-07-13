@@ -4,7 +4,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "/BANK-WAKTU/",
+  base: "/bankwaktu/",
   plugins: [
     react(),
     VitePWA({
@@ -20,8 +20,8 @@ export default defineConfig({
         theme_color: "#f5f0e8",
         background_color: "#f5f0e8",
         display: "standalone",
-        start_url: "/BANK-WAKTU/",
-        scope: "/BANK-WAKTU/",
+        start_url: "/bankwaktu/",
+        scope: "/bankwaktu/",
         icons: [
           {
             src: "favicon.png",
