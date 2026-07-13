@@ -19,7 +19,7 @@ export function DashboardPage() {
         ) : (
           <>
             <div className="eyebrow">Bank Waktu</div>
-            <h1>Kerja dulu, scroll kemudian.</h1>
+            <h1>Produktif dulu, scroll kemudian.</h1>
             <p className="tagline">
               Halo, {dashboard.profile.name}. Selesaikan tugas untuk mengisi bank waktu
               bebas. Scroll dan istirahat cuma bisa dipakai dari saldo yang sudah kamu

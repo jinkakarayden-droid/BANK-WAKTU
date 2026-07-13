@@ -50,10 +50,13 @@ export function SignUpPage() {
 
   async function handleVerify(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (step === "form") return;
+
     setError(null);
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
+    formData.set("email", step.email);
 
     try {
       await signIn("password", formData);
@@ -80,9 +83,8 @@ export function SignUpPage() {
               Kode OTP telah dikirim ke <strong>{step.email}</strong>. Masukkan
               kode 8 digit untuk menyelesaikan pendaftaran.
             </p>
-            <form className="auth-form" onSubmit={handleVerify}>
+            <form className="auth-form" onSubmit={handleVerify} autoComplete="off">
               <input type="hidden" name="flow" value="email-verification" />
-              <input type="hidden" name="email" value={step.email} />
               <label>
                 Kode OTP
                 <input
@@ -90,7 +92,12 @@ export function SignUpPage() {
                   type="text"
                   placeholder="12345678"
                   required
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute("readOnly")}
                   autoComplete="one-time-code"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                   inputMode="numeric"
                   pattern="[0-9]{8}"
                   maxLength={8}
