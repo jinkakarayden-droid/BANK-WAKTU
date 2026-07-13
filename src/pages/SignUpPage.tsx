@@ -1,5 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 
@@ -11,6 +11,36 @@ export function SignUpPage() {
   const [step, setStep] = useState<SignUpStep>("form");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const otpInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (step === "form") {
+      setOtpCode("");
+      return;
+    }
+
+    setOtpCode("");
+
+    function clearAutofill() {
+      const input = otpInputRef.current;
+      if (!input) return;
+
+      const value = input.value;
+      if (value && !/^\d{0,8}$/.test(value)) {
+        input.value = "";
+        setOtpCode("");
+      }
+    }
+
+    const timeoutIds = [0, 50, 150, 300].map((delay) =>
+      window.setTimeout(clearAutofill, delay),
+    );
+
+    return () => {
+      timeoutIds.forEach(window.clearTimeout);
+    };
+  }, [step]);
 
   async function handleSignUp(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,8 +85,10 @@ export function SignUpPage() {
     setError(null);
     setIsSubmitting(true);
 
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData();
+    formData.set("flow", "email-verification");
     formData.set("email", step.email);
+    formData.set("code", otpCode);
 
     try {
       await signIn("password", formData);
@@ -83,24 +115,48 @@ export function SignUpPage() {
               Kode OTP telah dikirim ke <strong>{step.email}</strong>. Masukkan
               kode 8 digit untuk menyelesaikan pendaftaran.
             </p>
-            <form className="auth-form" onSubmit={handleVerify} autoComplete="off">
+            <form
+              key="verify-otp"
+              className="auth-form"
+              onSubmit={handleVerify}
+              autoComplete="off"
+            >
               <input type="hidden" name="flow" value="email-verification" />
+              <div
+                className="auth-autofill-decoy"
+                aria-hidden="true"
+                tabIndex={-1}
+              >
+                <input type="text" name="name" autoComplete="name" />
+                <input type="email" name="email" autoComplete="email" />
+              </div>
               <label>
                 Kode OTP
                 <input
-                  name="code"
+                  ref={otpInputRef}
+                  id="signup-otp-code"
                   type="text"
+                  value={otpCode}
+                  onChange={(event) => {
+                    setOtpCode(
+                      event.target.value.replace(/\D/g, "").slice(0, 8),
+                    );
+                  }}
                   placeholder="12345678"
                   required
                   readOnly
-                  onFocus={(e) => e.currentTarget.removeAttribute("readOnly")}
-                  autoComplete="one-time-code"
+                  onFocus={(event) =>
+                    event.currentTarget.removeAttribute("readOnly")
+                  }
+                  autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="off"
                   spellCheck={false}
                   inputMode="numeric"
                   pattern="[0-9]{8}"
                   maxLength={8}
+                  data-lpignore="true"
+                  data-1p-ignore
                 />
               </label>
               {error ? <p className="form-error">{error}</p> : null}
@@ -118,6 +174,7 @@ export function SignUpPage() {
                 className="nav-button"
                 onClick={() => {
                   setStep("form");
+                  setOtpCode("");
                   setError(null);
                 }}
               >
